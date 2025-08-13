@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Dynamic DataTable</title>
+  <!-- Styles -->
+      <link rel="stylesheet" href="https://cdn.datatables.net/1.13.4/css/jquery.dataTables.min.css">
+      <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+      <link href="https://cdn.datatables.net/1.13.4/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+      <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+	  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+	  
+       <link rel="stylesheet" href="css.css">
+       <script type="text/javascript" src="D:/Mukesh_AspCode_Map/DataTableWork/Daynamic/geoJasonData.js"></script>
+   
+      <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+      <script src="https://cdn.datatables.net/1.13.4/js/jquery.dataTables.min.js"></script>
+      <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+      <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+      <script src="https://cdn.datatables.net/1.13.4/js/dataTables.bootstrap5.min.js"></script>
+     <!-- html2canvas -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <!-- pptxgenjs -->
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+</head>
+<body>
+<div class="top-section">	  
+         <div class="map-section">	
+		 <div style="text-align:right;">
+          <button class="ppt-button" onclick="exportToPPT()"style="border-radius: 6px;color: cadetblue;border-color: darkseagreen; float: left;">
+            <i class="fas fa-file-powerpoint"></i>
+          </button> <h4 style="text-align:center;">District Map</h4></div>	 
+           
+            <div id="map"></div>
+         </div>
+         <div class="chart-section">
+            <div class="chart-container">
+               <h2>Latitude Chart</h2>
+               <canvas id="barChart"></canvas>
+            </div>
+            <div class="chart-container1">
+               <h2>District Initials</h2>
+               <canvas id="pieChart"></canvas>
+            </div>
+         </div>
+      </div>
+      <div class="table-section">
+   <h4 style="text-align:center;">District Table</h4>
+   <table id="district-table" class="table table-striped table-bordered" style="width:100%">
+      <thead>
+  <tr></tr>
+  </thead>
+  <tbody></tbody>
+   </table>
+</div>
+<script >
+    let table, map, pieChart, barChart;
+let pieCtx, barCtx;
+let allMarkers = [];
+
+const redIcon = L.icon({
+    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+    iconSize: [25, 41],
+    iconAnchor: [12, 41]
+});
+$(document).ready(function() {
+    debugger;
+    map = L.map('map').setView([13.019616675890145, 77.6357889952728], 10);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: 'OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Loop through GeoJSON features
+    BMRCL_Beams.features.forEach(function(feature) {
+        const coords = feature.geometry.coordinates;
+        if (feature.geometry.type === "LineString" && coords.length > 0) {
+            const midIndex = Math.floor(coords.length / 2);
+            const midCoord = coords[midIndex];
+            const reversedLatLng = [midCoord[1], midCoord[0]];
+
+            const marker = L.circleMarker(reversedLatLng, {
+                    radius: 4,
+                    color: 'red',
+                    fillColor: 'red',
+                    fillOpacity: 0.4
+                })
+                .addTo(map)
+                .bindPopup(`Pier No: ${feature.properties.pierno}`);
+
+            allMarkers.push(marker);
+        }
+    });
+    // Loop through GeoJSON features
+    BMRCL_Packages.features.forEach(function(feature) {
+        const coords = feature.geometry.coordinates;
+
+        if (feature.geometry.type === "LineString" && coords.length > 0) {
+            // Reverse all [lng, lat] to [lat, lng] for Leaflet
+            const latlngs = coords.map(c => [c[1], c[0]]);
+
+            // Get package name
+            const packageName = feature.properties.package_name;
+            // Determine line color based on package name
+            let lineColor = 'gray'; // default
+            if (packageName === '2BP1') lineColor = 'purple';
+            else if (packageName === '2BP2') lineColor = 'green';
+            else if (packageName === '2BP3') lineColor = 'blue';
+
+            // Draw the line
+            const polyline = L.polyline(latlngs, {
+                color: lineColor,
+                weight: 4,
+                opacity: 0.7
+            }).addTo(map);
+
+            // Midpoint marker
+            const midIndex = Math.floor(latlngs.length / 2);
+            const midCoord = latlngs[midIndex];
+
+            const marker = L.circleMarker(midCoord, {
+                    radius: 6,
+                    color: lineColor,
+                    fillColor: lineColor,
+                    fillOpacity: 0.9
+                }).addTo(map)
+                .bindPopup(`<br>Package: ${packageName}`);
+            allMarkers.push(marker);
+
+
+        }
+    });
+
+    BMRCL_Piers.features.forEach(function(feature) {
+        if (feature.geometry.type === "Point") {
+            const coords = feature.geometry.coordinates;
+            const latlng = [coords[1], coords[0]];
+
+            // Choose marker color based on package name (optional logic)
+            let markerColor = 'orange';
+            if (feature.properties.package_name === '2BP2') markerColor = 'green';
+            else if (feature.properties.package_name === '2BP3') markerColor = 'blue';
+
+            // Create a circle marker
+            const marker = L.circleMarker(latlng, {
+                radius: 6,
+                color: markerColor,
+                fillColor: markerColor,
+                fillOpacity: 0.9
+            }).addTo(map);
+            // Bind popup with pier info
+            marker.bindPopup(`
+      <strong>Pier No:</strong> ${feature.properties.pierno}<br>
+      <strong>Package:</strong> ${feature.properties.package_name}<br>
+      <strong>Status:</strong> ${feature.properties.pier_status}<br>
+      <strong>Location:</strong> ${feature.properties.location_name}
+    `);
+
+            // Optional: Add to marker array or DataTable
+            allMarkers.push(marker);
+
+        }
+    });
+    BMRCL_Stations.features.forEach(function(feature) {
+	debugger;
+        if (feature.geometry.type === "Polygon") {
+            const coords = feature.geometry.coordinates;
+
+            // Convert each ring of the polygon from [lng, lat] to [lat, lng]
+            const latlngs = coords.map(ring =>
+                ring.map(coord => [coord[1], coord[0]])
+            );
+            // Create the polygon
+            const polygon = L.polygon(latlngs, {
+                color: '#273746',
+                fillColor: '#273746',
+                fillOpacity: 0.5,
+                weight: 2
+            }).addTo(map);
+            // Bind popup (adjust properties as needed)
+            polygon.bindPopup(`
+      <strong>Package:</strong> ${feature.properties?.package_name || 'N/A'}<br>
+      <strong>Station:</strong> ${feature.properties?.location_name || 'N/A'}
+    `);
+
+            allMarkers.push(polygon);
+        }
+    });
+
+}); 
+
+</script>
+</body>
+</html>

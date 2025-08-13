@@ -1,0 +1,330 @@
+<!-- <!DOCTYPE html> -->
+<html lang="en">
+   <head>
+      <meta charset="UTF-8">
+      <title>Dashboard with Table, Map, and Charts</title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <!-- Styles -->
+      <link rel="stylesheet" href="https://cdn.datatables.net/1.13.4/css/jquery.dataTables.min.css">
+      <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+      <style>
+         body {
+         font-family: Arial, sans-serif;
+         background: #f9f9f9;
+         margin: 20px;
+         }
+         .top-section {
+         display: flex;
+         flex-wrap: wrap;
+         gap: 20px;
+         margin-bottom: 30px;
+         }
+         .table-section, .map-section {
+         background: #fff;
+         padding: 15px;
+         border-radius: 6px;
+         box-shadow: 0 2px 8px rgb(0 0 0 / 0.1);
+         flex: 1 1 45%;
+         min-width: 300px;
+         }
+         #map {
+         height: 456px;
+         border-radius: 6px;
+         margin-top: 10px;
+         }
+         .chart-section {
+         display: flex;
+         flex-wrap: wrap;
+         gap: 20px;
+         justify-content: center;
+         }
+         .chart-container {
+         flex: 1 1 280px;
+         background: #fff;
+         border-radius: 12px;
+         padding: 20px;
+         box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+         max-width: 480px;
+         }
+         .chart-container h2 {
+         font-size: 18px;
+         margin-bottom: 15px;
+         text-align: center;
+         }
+         .chart-container canvas {
+         width: 100% !important;
+         max-height: 320px;
+         }
+         tr.selected {
+         background-color: #ffd !important;
+         }
+      </style>
+      <!-- Scripts -->
+      <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+      <script src="https://cdn.datatables.net/1.13.4/js/jquery.dataTables.min.js"></script>
+      <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+      <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+   </head>
+   <body>
+      <div class="top-section">
+         <div class="table-section">
+            <h2>District Table</h2>
+            <table id="district-table" class="display" style="width:100%">
+               <thead>
+                  <tr>
+                     <th>District</th>
+                     <th>Latitude</th>
+                     <th>Longitude</th>
+                  </tr>
+               </thead>
+               <tbody></tbody>
+            </table>
+         </div>
+         <div class="map-section">
+            <h2>District Map</h2>
+            <div id="map"></div>
+         </div>
+      </div>
+      <div class="chart-section">
+         <div class="chart-container">
+            <h2>District Initials</h2>
+            <canvas id="pieChart"></canvas>
+         </div>
+         <div class="chart-container">
+            <h2>Latitude Chart</h2>
+            <canvas id="barChart"></canvas>
+         </div>
+      </div>
+      <script>
+         const jsonData = [
+                 { district: "Ajmer", lat: 26.4499, lng: 74.6399 },
+                 { district: "Alwar", lat: 27.5529, lng: 76.6346 },
+                 { district: "Banswara", lat: 23.5461, lng: 74.4349 },
+                 { district: "Baran", lat: 25.1011, lng: 76.5132 },
+                 { district: "Barmer", lat: 25.7457, lng: 71.3921 },
+                 { district: "Bharatpur", lat: 27.2152, lng: 77.4922 },
+                 { district: "Bhilwara", lat: 25.3478, lng: 74.6408 },
+                 { district: "Bikaner", lat: 28.0229, lng: 73.3119 },
+                 { district: "Bundi", lat: 25.4381, lng: 75.6377 },
+                 { district: "Chittorgarh", lat: 24.8887, lng: 74.6269 },
+                 { district: "Churu", lat: 28.292, lng: 74.9672 },
+                 { district: "Dausa", lat: 26.8932, lng: 76.3375 },
+                 { district: "Dholpur", lat: 26.7025, lng: 77.8938 },
+                 { district: "Dungarpur", lat: 23.8431, lng: 73.7147 },
+                 { district: "Hanumangarh", lat: 29.5815, lng: 74.3294 },
+                 { district: "Jaipur", lat: 26.9124, lng: 75.7873 },
+                 { district: "Jaisalmer", lat: 26.9157, lng: 70.9083 },
+                 { district: "Jalore", lat: 25.345, lng: 72.6151 },
+                 { district: "Jhalawar", lat: 24.5967, lng: 76.165 },
+                 { district: "Jhunjhunu", lat: 28.1289, lng: 75.399 },
+                 { district: "Jodhpur", lat: 26.2389, lng: 73.0243 },
+                 { district: "Karauli", lat: 26.498, lng: 77.027 },
+                 { district: "Kota", lat: 25.2138, lng: 75.8648 },
+                 { district: "Nagaur", lat: 27.202, lng: 73.7333 },
+                 { district: "Pali", lat: 25.7711, lng: 73.3234 },
+                 { district: "Pratapgarh", lat: 24.0328, lng: 74.781 },
+                 { district: "Rajsamand", lat: 25.067, lng: 73.8831 },
+                 { district: "Sawai Madhopur", lat: 25.9932, lng: 76.3667 },
+                 { district: "Sikar", lat: 27.6094, lng: 75.1399 },
+                 { district: "Sirohi", lat: 24.8851, lng: 72.8573 },
+                 { district: "Sri Ganganagar", lat: 29.9038, lng: 73.8772 },
+                 { district: "Tonk", lat: 26.1664, lng: 75.7885 },
+                 { district: "Udaipur", lat: 24.5854, lng: 73.7125 }
+            ];
+         
+         let table, map, pieChart, barChart;
+         let pieCtx, barCtx;
+         let districtMarkers = {};
+         let selectedDistrict = null;
+         
+         const defaultIcon = L.icon({
+           iconUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-icon.png',
+           iconSize: [25, 41],
+           iconAnchor: [12, 41]
+         });
+         const highlightIcon = L.icon({
+           iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png',
+           iconSize: [25, 41],
+           iconAnchor: [12, 41]
+         });
+         
+         $(document).ready(function () {
+           // DataTable
+           table = $('#district-table').DataTable({
+             data: jsonData,
+             columns: [
+               { data: 'district' },
+               { data: 'lat' },
+               { data: 'lng' }
+             ]
+           });
+         
+           // Map setup
+           map = L.map('map').setView([26.9124, 75.7873], 6);
+           L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+             attribution: 'OpenStreetMap contributors'
+           }).addTo(map);
+         
+           // Create markers
+           jsonData.forEach(d => {
+             const marker = L.marker([d.lat, d.lng], { icon: defaultIcon })
+               .addTo(map)
+               .bindPopup(`<strong>${d.district}</strong>`);
+         
+             districtMarkers[d.district] = marker;
+         
+             // Marker click
+             marker.on('click', () => {
+               clearSelection();
+               selectedDistrict = d.district;
+               marker.setIcon(highlightIcon);
+               marker.openPopup();
+               // Filter the DataTable to show only the clicked district
+               table.search(d.district).draw();
+             
+              // Update charts based on filtered table
+                const filteredData = table.rows({ search: 'applied' }).data().toArray();
+                updatePieChart(filteredData);
+                updateLatitudeBarChart(filteredData);
+         
+         
+               // Find row in DataTable
+               const index = table.rows().eq(0).filter((rowIdx) => {
+                 return table.cell(rowIdx, 0).data() === d.district;
+               });
+         
+               if (index.length) {
+                 $('#district-table tbody tr').removeClass('selected');
+                 $(table.row(index[0]).node()).addClass('selected');
+         
+                 // Update charts
+                 updatePieChart([d]);
+                 updateLatitudeBarChart([d]);
+               }
+             });
+           });
+         
+           // Chart context
+           pieCtx = document.getElementById('pieChart').getContext('2d');
+           barCtx = document.getElementById('barChart').getContext('2d');
+         
+           updatePieChart();
+           updateLatitudeBarChart();
+         
+           // Table row click
+           $('#district-table tbody').on('click', 'tr', function () {
+             const rowData = table.row(this).data();
+             if (!rowData) return;
+         
+             clearSelection();
+             selectedDistrict = rowData.district;
+             $(this).addClass('selected');
+         
+             map.setView([rowData.lat, rowData.lng], 6);
+             //districtMarkers[rowData.district].setIcon(highlightIcon).openPopup();
+         districtMarkers[rowData.district].setIcon(highlightIcon);
+             updatePieChart([rowData]);
+             updateLatitudeBarChart([rowData]);
+           });
+         
+           // Search filtering event
+           table.on('search.dt', function () {
+             const filteredData = table.rows({ search: 'applied' }).data().toArray();
+         
+             // Reset markers
+             Object.keys(districtMarkers).forEach(name => {
+               districtMarkers[name].setIcon(defaultIcon);
+             });
+         
+             // Update charts
+             updatePieChart(filteredData);
+             updateLatitudeBarChart(filteredData);
+           });
+         });
+         
+         function clearSelection() {
+           $('#district-table tbody tr').removeClass('selected');
+           Object.values(districtMarkers).forEach(marker => marker.setIcon(defaultIcon));
+         }
+         
+         function updatePieChart(data = jsonData) {
+           const initials = {};
+           data.forEach(d => {
+             const key = d.district[0].toUpperCase();
+             initials[key] = (initials[key] || 0) + 1;
+           });
+         
+           const labels = Object.keys(initials);
+           const values = Object.values(initials);
+           const colors = labels.map((_, i) => `hsl(${i * 40}, 70%, 60%)`);
+         
+           if (pieChart) pieChart.destroy();
+           pieChart = new Chart(pieCtx, {
+             type: 'pie',
+             data: {
+               labels,
+               datasets: [{
+                 data: values,
+                 backgroundColor: colors,
+                 borderColor: '#fff',
+                 borderWidth: 2
+               }]
+             },
+             options: {
+               responsive: true,
+               plugins: {
+                 legend: { position: 'bottom' },
+                 tooltip: {
+                   callbacks: {
+                     label: ctx => `${ctx.label}: ${ctx.raw}`
+                   }
+                 }
+               }
+             }
+           });
+         }
+         
+         function updateLatitudeBarChart(data = jsonData) {
+           const labels = data.map(d => d.district);
+           const values = data.map(d => d.lat);
+           const colors = labels.map((_, i) => `hsl(${i * 30}, 60%, 60%)`);
+         
+           if (barChart) barChart.destroy();
+           barChart = new Chart(barCtx, {
+             type: 'bar',
+             data: {
+               labels,
+               datasets: [{
+                 label: 'Latitude',
+                 data: values,
+                 backgroundColor: colors,
+                 borderRadius: 6
+               }]
+             },
+             options: {
+               responsive: true,
+               plugins: {
+                 legend: { display: false },
+                 tooltip: {
+                   callbacks: {
+                     label: ctx => `Lat: ${ctx.raw.toFixed(2)}`
+                   }
+                 }
+               },
+               scales: {
+                 y: {
+                   beginAtZero: true,
+                   title: { display: true, text: 'Latitude' }
+                 },
+                 x: {
+                   title: { display: true, text: 'District' }
+                 }
+               }
+             }
+           });
+         }
+      </script>
+   </body>
+</html>
+
+<!-- pptxgenjs -->

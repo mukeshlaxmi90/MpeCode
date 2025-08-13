@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Multiple Pie Charts from One Config</title>
+  <script src="https://code.highcharts.com/highcharts.js"></script>
+  <script src="https://code.highcharts.com/modules/drilldown.js"></script>
+  <style>
+    .chart-box {
+      width: 400px;
+      height: 400px;
+      float: left;
+      margin: 20px;
+      border: 1px solid #ccc;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="basicPie" class="chart-box"></div>
+  <div id="donut" class="chart-box"></div>
+  <div id="semiDonut" class="chart-box"></div>
+  <div id="legendPie" class="chart-box"></div>
+  <div id="monochromePie" class="chart-box"></div>
+<div id="drilldownPie" class="chart-box"></div>
+  <script>
+    // ✅ Sample data
+    const pieData = [
+      { name: 'Ajmer', y: 26.45 },
+      { name: 'Alwar', y: 27.55 },
+      { name: 'Banswara', y: 23.55 },
+      { name: 'Baran', y: 25.10 },
+      { name: 'Tonk', y: 26.17 },
+      { name: 'Udaipur', y: 24.59 }
+    ];
+	 // ✅ Drilldown data
+    const drillableData = [
+      { name: 'Ajmer', y: 26.45, drilldown: 'Ajmer' },
+      { name: 'Alwar', y: 27.55, drilldown: 'Alwar' },
+      { name: 'Others', y: 30.00 }
+    ];
+
+    const drilldownSeries = [
+      {
+        name: 'Ajmer Details',
+        id: 'Ajmer',
+        data: [
+          ['Sub-A1', 10],
+          ['Sub-A2', 16.45]
+        ]
+      },
+      {
+        name: 'Alwar Details',
+        id: 'Alwar',
+        data: [
+          ['Sub-Al1', 13],
+          ['Sub-Al2', 14.55]
+        ]
+      }
+    ];
+
+    // ✅ Base Pie Config
+    const basePieConfig = {
+      chart: {
+        type: 'pie',
+        backgroundColor: '#f9f9f9'
+      },
+      title: {
+        text: 'Unified Pie Chart',
+        style: {
+          fontSize: '16px',
+          fontWeight: 'bold'
+        }
+      },
+      tooltip: {
+        pointFormat: '<b>{point.name}</b>: {point.y:.2f}'
+      },
+      plotOptions: {
+        pie: {
+          allowPointSelect: true,
+          cursor: 'pointer',
+          borderWidth: 1,
+          innerSize: 0,
+          center: ['50%', '50%'],
+          startAngle: 0,
+          endAngle: 360,
+          dataLabels: {
+            enabled: true,
+            format: '<b>{point.name}</b>: {point.y:.2f}',
+            style: {
+              fontSize: '12px'
+            }
+          },
+          showInLegend: false
+        }
+      },
+      colors: [...Array(10)].map((_, i) =>
+        Highcharts.color(Highcharts.getOptions().colors[0])
+          .brighten(i * 0.1 - 0.3)
+          .get()
+      ),
+      series: [{
+        name: 'District Value',
+        colorByPoint: true,
+        data: pieData
+      }]
+    };
+
+    // ✅ Render charts with overrides
+    Highcharts.chart('basicPie', Highcharts.merge({}, basePieConfig, {
+      title: { text: 'Basic Pie' }
+    }));
+
+    Highcharts.chart('donut', Highcharts.merge({}, basePieConfig, {
+      title: { text: 'Donut Chart' },
+      plotOptions: {
+        pie: { innerSize: '60%' }
+      }
+    }));
+
+    Highcharts.chart('semiDonut', Highcharts.merge({}, basePieConfig, {
+      title: { text: 'Semi Circle Donut' },
+      plotOptions: {
+        pie: {
+          startAngle: -90,
+          endAngle: 90,
+          center: ['50%', '75%'],
+          innerSize: '60%'
+        }
+      }
+    }));
+
+    Highcharts.chart('legendPie', Highcharts.merge({}, basePieConfig, {
+      title: { text: 'Pie with Legend' },
+      plotOptions: {
+        pie: {
+          showInLegend: true
+        }
+      },
+      legend: {
+        layout: 'vertical',
+        align: 'right',
+        verticalAlign: 'middle'
+      }
+    }));
+
+    Highcharts.chart('monochromePie', Highcharts.merge({}, basePieConfig, {
+      title: { text: 'Monochrome Pie' },
+      colors: [...Array(10)].map((_, i) =>
+        Highcharts.color('#7cb5ec').brighten(i * 0.1 - 0.3).get()
+      )
+    }));
+	Highcharts.chart('drilldownPie', Highcharts.merge({}, basePieConfig, {
+      title: { text: 'Pie with Drilldown' },
+      series: [{
+        name: 'Districts',
+        colorByPoint: true,
+        data: drillableData
+      }],
+      drilldown: {
+        series: drilldownSeries
+      }
+    }));
+  </script>
+
+</body>
+</html>

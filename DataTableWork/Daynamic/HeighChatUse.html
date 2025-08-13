@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Responsive Dashboard</title>
+
+  <!-- Styles -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.datatables.net/1.13.4/css/dataTables.bootstrap5.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet" />
+  <link href="https://unpkg.com/leaflet/dist/leaflet.css" rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
+  <style>
+    body { background: #f5f5f5; }
+    .top-widgets {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 20px;
+      padding: 20px 0;
+    }
+    .widget {
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      position: relative;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    }
+    .icon-circle {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      color: white;
+    }
+    .widget .value {
+      font-size: 1.6rem;
+      font-weight: bold;
+      color: #333;
+    }
+    .widget .label {
+      font-size: 1rem;
+      color: #777;
+      margin-bottom:10%;
+    }
+    .widget .change-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      font-size: 0.9rem;
+      padding: 5px 10px;
+      color: white;
+      border-radius: 0 0 10px 10px;
+      text-align: center;
+    }
+    .span-1 { grid-column: span 3; }
+    .span-2 { grid-column: span 2; }
+    .span-3 { grid-column: span 1; }
+    @media (max-width: 768px) {
+      .span-1, .span-2, .span-3 { grid-column: span 3 !important; }
+    }
+    .bg-gradient-warning { background: linear-gradient(to right, #fcae71, #f8c19f); }
+    .bg-gradient-success { background: linear-gradient(to right, #4ed9b6, #aaf0dd); }
+    .bg-gradient-primary { background: linear-gradient(to right, #4dabf7, #b2d6ff); }
+    .bg-gradient-purple { background: linear-gradient(to right, #c084fc, #e3d2ff); }
+    #map {
+      height: 400px;
+      width: 100%;
+      background-color: #e2e2e2;
+      margin-bottom: 1rem;
+    }
+    canvas {
+      width: 100% !important;
+    }
+	#map {
+  height: 400px;
+  width: 100%;
+  margin-bottom: 0; /* removed margin */
+}
+  </style>
+</head>
+<body>
+<div class="container-fluid px-4 py-3">
+  <!-- Widgets -->
+  <div class="top-widgets" id="dynamicWidgets"></div>
+  <!-- Map Section -->
+  <div class="card mb-3" id="idmap">
+  <div class="card-header fw-bold">Map</div>
+  <div class="card-body p-0">
+    <div id="map"></div>
+  </div>
+</div>
+
+  <!-- Chart Switch
+   <div class="dropdown mb-3">
+     <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+       Change Chart Type
+     </button>
+     <ul class="dropdown-menu">
+       <li><a class="dropdown-item" onclick="switchChart('pie')"> Right Pie Chart</a></li>
+       <li><a class="dropdown-item" onclick="switchChart('column')"> Left Bar Chart</a></li>
+     </ul>
+   </div>-->
+  <!-- Charts -->
+  <div class="row mt-3">
+    <div class="col-md-6 mb-3">
+      <div class="card">
+        <div class="card-header fw-bold">
+          <span id="pieChartTitle">Pie Chart</span>
+        </div>
+        <div class="card-body">
+          <div id="pieChart" style="height: 400px;"></div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6 mb-3">
+      <div class="card">
+        <div class="card-header fw-bold">
+          <span id="barChartTitle">Bar Chart</span>
+        </div>
+        <div class="card-body">
+          <div id="barChart" style="height: 400px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- Table -->
+  <div class="card mt-3">
+    <div class="card-header fw-bold">Data Table</div>
+    <div class="card-body">
+      <table id="dataTable" class="table table-bordered table-hover">        
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Scripts -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.4/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.4/js/dataTables.bootstrap5.min.js"></script>
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script src="https://code.highcharts.com/highcharts.js"></script>
+<script src="https://code.highcharts.com/modules/exporting.js"></script>
+<script src="https://code.highcharts.com/modules/export-data.js"></script>
+<script src="https://code.highcharts.com/modules/accessibility.js"></script>
+
+<!-- Replace with your actual JSON files -->
+  <script src="D:/Mukesh_AspCode_Map/DataTableWork/Daynamic/geoJasonData.js"></script>
+<script src="D:/Mukesh_AspCode_Map/DataTableWork/DataTablesjscs/jsdata.js"></script>
+<script >
+
+    const chartMappings = [{
+            containerId: 'barChart',
+            chartType: 'column',
+            titleId: 'barChartTitle'
+        },
+        {
+            containerId: 'pieChart',
+            chartType: 'pie',
+            titleId: 'pieChartTitle'
+        }
+    ];
+
+const isGeoValid = isValidGeoJSON(jsonData);
+const jsonValidCheck = isValidJSON(jsonData);
+//pie column
+var cType = "pie";
+$(document).ready(function() {
+    debugger;
+    const mapContainer = document.getElementById("idmap");
+    if (isGeoValid) {
+
+        mapContainer.style.display = "block";
+        const result = validateGeoJSONCompletely(BMRCL_Beams);
+        if (result.valid) {
+            const map = L.map('map').setView([26.9124, 75.7873], 6);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: 'OpenStreetMap contributors'
+            }).addTo(map);
+            renderGeoJSONOnMap(map, BMRCL_Beams);
+
+            const plainJson = BMRCL_Beams.features.map(f => {
+                return {
+                    ...f.properties,
+                    coordinates: f.geometry.coordinates
+                        .map(c => `(${c[1].toFixed(6)}, ${c[0].toFixed(6)})`)
+                        .join(" → ")
+                };
+            });
+            const cleanedData = plainJson.map(item => {
+                const keys = Object.keys(item);
+                const labelKey = keys.find(k => k !== "coordinates") || keys[0]; // exclude "coordinates"  
+                const match = item.coordinates.match(/\(([^,]+),/);
+                return {
+                    label: item[labelKey],
+                    latitude: match ? parseFloat(match[1]) : 0
+                };
+            });
+            const limitedData = cleanedData.slice(0, 20);
+            chartMappings.forEach(cfg => {
+                renderChart(cfg.containerId, cfg.chartType, limitedData);
+                updateTitle(cfg.titleId, cfg.chartType);
+            });
+            newdata = limitedData;
+            renderWidgets(widgetData);
+            getColumnsFromData(plainJson);
+            switchChart(cType, newdata);
+        } else {
+
+        }
+
+    } else {
+        mapContainer.style.display = "none";
+        // Render initial charts
+        chartMappings.forEach(cfg => {
+            renderChart(cfg.containerId, cfg.chartType, jsonData);
+            updateTitle(cfg.titleId, cfg.chartType);
+        });
+        newdata = jsonData
+        renderWidgets(widgetData);
+        getColumnsFromData(newdata);
+        switchChart(cType, newdata);
+    }
+
+});
+
+
+
+
+function isValidGeoJSON(obj) {
+    const validTypes = [
+        "Feature", "FeatureCollection", "Point", "LineString",
+        "Polygon", "MultiPoint", "MultiLineString", "MultiPolygon", "GeometryCollection"
+    ];
+    if (!obj || typeof obj !== "object") return false;
+    if (!obj.type || typeof obj.type !== "string") return false;
+    if (obj.type === "Feature") {
+        return obj.geometry && typeof obj.geometry === "object" && validTypes.includes(obj.geometry.type);
+    }
+    if (obj.type === "FeatureCollection") {
+        return Array.isArray(obj.features);
+    }
+    return validTypes.includes(obj.type);
+}
+
+function validateGeoJSONCompletely(geojson) {
+    const errors = [];
+
+    if (!geojson || typeof geojson !== "object" || Object.keys(geojson).length === 0) {
+        errors.push("GeoJSON is empty or not a valid object.");
+        return {
+            valid: false,
+            errors
+        };
+    }
+
+    if (!["Feature", "FeatureCollection"].includes(geojson.type)) {
+        errors.push("GeoJSON type must be 'Feature' or 'FeatureCollection'.");
+        return {
+            valid: false,
+            errors
+        };
+    }
+
+    const features = geojson.type === "FeatureCollection" ? geojson.features : [geojson];
+
+    if (!Array.isArray(features) || features.length === 0) {
+        errors.push("GeoJSON has no features.");
+        return {
+            valid: false,
+            errors
+        };
+    }
+
+    features.forEach((feature, index) => {
+        // Geometry check
+        const geom = feature.geometry;
+        const validGeomTypes = [
+            "Point", "LineString", "Polygon",
+            "MultiPoint", "MultiLineString", "MultiPolygon", "GeometryCollection"
+        ];
+
+        if (!geom || !geom.type || !geom.coordinates) {
+            errors.push(`Feature [${index}] is missing geometry or coordinates.`);
+            return;
+        }
+
+        if (!validGeomTypes.includes(geom.type)) {
+            errors.push(`Feature [${index}] has invalid geometry type '${geom.type}'.`);
+        }
+
+        if (!Array.isArray(geom.coordinates) || geom.coordinates.length === 0) {
+            errors.push(`Feature [${index}] has empty coordinates.`);
+        }
+
+        // ✅ Enhanced coordinate value check
+        function checkCoords(coords, depth = 0) {
+            if (!Array.isArray(coords) || coords.length === 0) {
+                errors.push(`Feature [${index}] has completely empty coordinate array at depth ${depth}.`);
+                return;
+            }
+
+            if (Array.isArray(coords[0])) {
+                coords.forEach((inner, i) => {
+                    if (!Array.isArray(inner) || inner.length === 0) {
+                        errors.push(`Feature [${index}] has empty coordinate pair at index ${i} in depth ${depth}.`);
+                    } else {
+                        checkCoords(inner, depth + 1);
+                    }
+                });
+            } else {
+                coords.forEach((val, i) => {
+                    if (typeof val !== "number" || isNaN(val)) {
+                        errors.push(`Feature [${index}] has invalid coordinate at depth ${depth}, position ${i}: ${val}`);
+                    }
+                });
+            }
+        }
+        checkCoords(geom.coordinates);
+        // Properties check
+        const props = feature.properties;
+        if (!props || Object.keys(props).length === 0) {
+            errors.push(`Feature [${index}] has missing or empty properties.`);
+        } else {
+            Object.entries(props).forEach(([key, val]) => {
+                if (val === "" || val === null || val === undefined) {
+                    errors.push(`Feature [${index}] has empty value for property '${key}'.`);
+                }
+            });
+        }
+    });
+
+    return {
+        valid: errors.length === 0,
+        errors
+    };
+}
+
+function isValidJSON(jsonInput, schema = null) {
+    const errors = [];
+    let parsed;
+
+    if (typeof jsonInput === "string") {
+        try {
+            const keySet = new Set();
+            parsed = JSON.parse(jsonInput, (key, value) => {
+                if (key && keySet.has(key)) {
+                    throw new Error(`Duplicate key found: ${key}`);
+                }
+                keySet.add(key);
+                return value;
+            });
+        } catch (e) {
+            errors.push("Invalid JSON syntax or duplicate key: " + e.message);
+            return {
+                valid: false,
+                errors
+            };
+        }
+    } else if (typeof jsonInput === "object") {
+        parsed = jsonInput;
+    } else {
+        errors.push("Input must be a JSON string or object.");
+        return {
+            valid: false,
+            errors
+        };
+    }
+
+    function validateObject(obj, path = "") {
+        if (Array.isArray(obj)) {
+            obj.forEach((item, index) => {
+                validateObject(item, `${path}[${index}]`);
+            });
+        } else if (typeof obj === "object" && obj !== null) {
+            for (let key in obj) {
+                const value = obj[key];
+                const fullPath = `${path}${key}`;
+                if (!/^["'a-zA-Z0-9_]+$/.test(key)) {
+                    errors.push(`Invalid key format at ${fullPath}`);
+                }
+                if (value === null) {
+                    errors.push(`Null value at ${fullPath}`);
+                }
+                if (typeof value === "string" && value.trim() === "") {
+                    errors.push(`Empty string at ${fullPath}`);
+                }
+                validateObject(value, `${fullPath}.`);
+            }
+        }
+    }
+
+    validateObject(parsed);
+
+    if (schema) {
+        const checkSchema = (obj, schemaObj, path = "") => {
+            for (let key in schemaObj) {
+                const expectedType = schemaObj[key];
+                const fullPath = `${path}${key}`;
+                const actualValue = obj[key];
+
+                if (!(key in obj)) {
+                    errors.push(`Missing required field: ${fullPath}`);
+                    continue;
+                }
+
+                if (expectedType === "array") {
+                    if (!Array.isArray(actualValue)) {
+                        errors.push(`Expected array at ${fullPath}`);
+                    }
+                } else {
+                    if (typeof actualValue !== expectedType) {
+                        errors.push(`Field ${fullPath} should be ${expectedType}, got ${typeof actualValue}`);
+                    }
+                }
+            }
+        };
+
+        if (Array.isArray(parsed)) {
+            parsed.forEach((item, index) => checkSchema(item, schema, `item[${index}].`));
+        } else {
+            checkSchema(parsed, schema);
+        }
+    }
+
+    return {
+        valid: errors.length === 0,
+        errors
+    };
+}
+
+
+function renderGeoJSONOnMap(map, geojsonData) {
+    // Beams Layer
+    var beams = L.geoJSON(BMRCL_Beams, {
+        style: function(feature) {
+            return {
+                color: "#0713f8"
+            };
+        },
+        onEachFeature: function(feature, layer) {
+            layer.bindTooltip('<b>' + feature.properties.pierno + '</b>');
+        }
+    }).addTo(map);
+
+    // Corrected this line: use 'beams' not 'geoJsonLayer'
+    if (beams && beams.getBounds && beams.getBounds().isValid()) {
+        map.fitBounds(beams.getBounds());
+    }
+
+    // Packages Layer
+    var packages = L.geoJSON(BMRCL_Packages, {
+        onEachFeature: function(feature, layer) {
+            layer.bindPopup('<b>Package: </b>' + feature.properties.package_name);
+        },
+        style: function(feature) {
+            switch (feature.properties.package_name) {
+                case '2BP1':
+                    return {
+                        color: "#54b04a", weight: 5
+                    };
+                case '2BP2':
+                    return {
+                        color: "#e31a1c", weight: 5
+                    };
+                case '2BP3':
+                    return {
+                        color: "#865ecf", weight: 5
+                    };
+            }
+        }
+    }).addTo(map);
+
+    // Stations Layer
+    var stations = L.geoJSON(BMRCL_Stations, {
+        onEachFeature: function(feature, layer) {
+            layer.bindPopup('<b>' + feature.properties.location_name + '</b>');
+        },
+        style: {
+            color: "#088",
+            opacity: 1,
+            fillColor: "#088",
+            fillOpacity: 0.6
+        }
+    }).addTo(map);
+
+    // Piers Layer
+    var piers = L.geoJSON(BMRCL_Piers, {
+        style: function(feature) {
+            switch (feature.properties.pier_status) {
+                case 'In Progress':
+                    return {
+                        color: "#fff317"
+                    };
+                case 'Completed':
+                    return {
+                        color: "#54b04a"
+                    };
+                case 'Pending':
+                    return {
+                        color: "#ffffff"
+                    };
+            }
+        },
+        pointToLayer: function(feature, latlng) {
+            return new L.CircleMarker(latlng, {
+                radius: 8,
+                fillOpacity: 0.75
+            });
+        },
+        onEachFeature: function(feature, layer) {
+            layer.bindPopup('<b>' + feature.properties.pierno + '</b>');
+        }
+    }).addTo(map);
+
+    // Optional color scale (used elsewhere maybe)
+    function getColor(x) {
+        return x < 3 ? '#bd0026' :
+            x < 5 ? '#f03b20' :
+            x < 7 ? '#fd8d3c' :
+            x < 9 ? '#fecc5c' :
+            '#ffffb2';
+    }
+
+    map.fitBounds(packages.getBounds());
+
+    // Zoom-level layer control
+    map.on('zoomend', function() {
+        var currentZoom = map.getZoom();
+
+        if (currentZoom <= 13) {
+            if (map.hasLayer(stations)) map.removeLayer(stations);
+        }
+        if (currentZoom > 13) {
+            if (!map.hasLayer(stations)) map.addLayer(stations);
+        }
+        if (currentZoom <= 17) {
+            if (map.hasLayer(piers)) map.removeLayer(piers);
+            if (map.hasLayer(beams)) map.removeLayer(beams);
+        }
+        if (currentZoom > 17) {
+            if (!map.hasLayer(piers)) map.addLayer(piers);
+            if (!map.hasLayer(beams)) map.addLayer(beams);
+        }
+    });
+}
+
+
+function getColumnsFromData(data) {
+    debugger;
+    if (!data || data.length === 0) return;
+
+    // Generate column definitions with titles
+    //const columns = Object.keys(data[0]).map(key => ({
+    //  data: key,
+    //  title: key.charAt(0).toUpperCase() + key.slice(1) // Capitalize title
+    //}));
+
+    const columns = Object.keys(data[0]).map(key => {
+        let title = key;
+        if (key.toLowerCase() === 'lat') title = 'Latitude';
+        else if (key.toLowerCase() === 'lng' || key.toLowerCase() === 'long') title = 'Longitude';
+        else title = key.charAt(0).toUpperCase() + key.slice(1);
+        return {
+            data: key,
+            title: title
+        };
+    });
+
+    // Destroy existing DataTable if initialized
+    if ($.fn.DataTable.isDataTable('#dataTable')) {
+        $('#dataTable').DataTable().clear().destroy();
+        $('#dataTable').empty(); // clear HTML content
+    }
+
+    // Initialize new DataTable
+    $('#dataTable').DataTable({
+        data: data,
+        columns: columns,
+        initComplete: function() {
+            // Apply styling to headers
+            $('#dataTable thead th').css({
+                'background-color': '#16a085',
+                'color': '#fff',
+                'font-weight': 'bold',
+                'text-align': 'center'
+            });
+        }
+    });
+}
+
+
+function updateTitle(titleElementId, chartType) {
+    const titleMap = {
+        pie: "Pie Chart",
+        column: "Bar Chart"
+    };
+    document.getElementById(titleElementId).textContent = titleMap[chartType] || "Chart";
+}
+
+function renderChart(containerId, chartType, data) {
+debugger;
+    if (!data || data.length === 0) return;
+
+    const firstItem = data[0];
+
+    // Detect label key (non-numeric)
+    const labelKey = Object.keys(firstItem).find(key => typeof firstItem[key] === 'string') || Object.keys(firstItem)[0];
+    // Detect value keys (numeric only)
+    const valueKeys = Object.keys(firstItem).filter(key => key !== labelKey && typeof firstItem[key] === 'number');
+
+    const categories = data.map(item => item[labelKey]);
+    // === Column / Bar Chart ===
+    if (chartType === 'column') {
+        const seriesData = valueKeys.map(key => ({
+            name: key.charAt(0).toUpperCase() + key.slice(1),
+            data: data.map(item => item[key])
+        }));
+
+        Highcharts.chart(containerId, {
+            chart: {
+                type: 'column',
+                height: 400
+            },
+            title: {
+                text: 'Dynamic Column Chart'
+            },
+            subtitle: {
+                text: 'Source: indexmundi'
+            },
+            xAxis: {
+                categories: categories,
+                crosshair: true,
+                labels: {
+                    style: {
+                        fontWeight: 'bold'
+                    }
+                }
+            },
+            yAxis: {
+                min: 0,
+                title: {
+                    text: 'Value'
+                }
+            },
+            tooltip: {
+                shared: true,
+                useHTML: true
+            },
+            plotOptions: {
+                column: {
+                    dataLabels: {
+                        enabled: true
+                    }
+                }
+            },
+            series: seriesData,
+            exporting: {
+                enabled: true
+            },
+            exportData: {
+                enabled: true
+            }
+        });
+    }
+
+    // === Pie Charts (one for each metric) ===
+    if (chartType === 'pie') {
+        valueKeys.forEach(key => {
+            const pieContainerId = `${containerId}-${key}`;
+            
+            // Create a new container div if not already present
+            if (!document.getElementById(pieContainerId)) {
+                const container = document.createElement('div');
+                container.id = pieContainerId;
+                container.style.height = '400px';
+                container.style.marginTop = '20px';
+                document.getElementById(containerId).appendChild(container);
+            }
+
+            const pieData = data.map(item => ({
+                name: item[labelKey],
+                y: item[key]
+            }));
+
+            Highcharts.chart(pieContainerId, {
+                chart: {
+                    type: 'pie',
+                    height: 400
+                },
+                title: {
+                    text: `Pie Chart: ${key}`
+                },
+                tooltip: {
+                    pointFormat: '{series.name}: <b>{point.y}</b>'
+                },
+                plotOptions: {
+                    pie: {
+                        allowPointSelect: true,
+                        cursor: 'pointer',
+                        dataLabels: {
+                            enabled: true,
+                            format: '<b>{point.name}</b>: {point.y}'
+                        }
+                    }
+                },
+                series: [{
+                    name: key,
+                    colorByPoint: true,
+                    data: pieData
+                }],
+                exporting: {
+                    enabled: true
+                },
+                exportData: {
+                    enabled: true
+                }
+            });
+        });
+    }
+}
+
+
+function switchChart(type, newdata) {
+    debugger;
+    // Swap chart containers and titles
+    if (type === 'pie') {
+        // Pie chart on left, bar chart on right
+        renderChart('pieChart', 'pie', newdata);
+        updateTitle('pieChartTitle', 'pie');
+        renderChart('barChart', 'column', newdata);
+        updateTitle('barChartTitle', 'column');
+    } else {
+        // Bar chart on left, pie chart on right
+        renderChart('pieChart', 'column', newdata);
+        updateTitle('pieChartTitle', 'Bar Chart');
+        renderChart('barChart', 'pie', newdata);
+        updateTitle('barChartTitle', 'Pie Chart');
+    }
+}
+// 🟩 1. Render Widgets
+function renderWidgets(data) {
+    const container = document.getElementById('dynamicWidgets');
+    container.innerHTML = '';
+    data.forEach(w => {
+        container.innerHTML += `
+        <div class="widget span-${w.span}">
+          <div class="value">${w.title}</div>
+          <div class="label">${w.subtitle}</div>
+          <div class="icon-circle ${w.bg}"><i class="bi ${w.icon}"></i></div>
+          <div class="change-bar ${w.bg}">${w.footer}</div>
+        </div>
+      `;
+    });
+} </script>
+</body>
+</html>

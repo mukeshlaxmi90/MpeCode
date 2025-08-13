@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Dynamic DataTable</title>
+  <!-- Styles -->
+      <link rel="stylesheet" href="https://cdn.datatables.net/1.13.4/css/jquery.dataTables.min.css">
+      <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+      <link href="https://cdn.datatables.net/1.13.4/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+      <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+	  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+	  
+   <link rel="stylesheet" href="D:/Mukesh_AspCode_Map/DataTableWork/Daynamic/css.css">
+   <script type="text/javascript" src=" D:/Mukesh_AspCode_Map/DataTableWork/DataTablesjscs/jsdata.js"></script>
+   
+      <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+      <script src="https://cdn.datatables.net/1.13.4/js/jquery.dataTables.min.js"></script>
+      <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+      <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+      <script src="https://cdn.datatables.net/1.13.4/js/dataTables.bootstrap5.min.js"></script>
+     <!-- html2canvas -->
+   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+   <!-- pptxgenjs -->
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+</head>
+<body>
+<div class="top-section">	  
+         <div class="map-section">	
+		 <div style="text-align:right;">
+          <button class="ppt-button" onclick="exportToPPT()"style="border-radius: 6px;color: cadetblue;border-color: darkseagreen; float: left;">
+            <i class="fas fa-file-powerpoint"></i>
+          </button> <h4 style="text-align:center;">District Map</h4></div>	 
+           
+            <div id="map"></div>
+         </div>
+         <div class="chart-section">
+            <div class="chart-container">
+               <h2>Latitude Chart</h2>
+               <canvas id="barChart"></canvas>
+            </div>
+            <div class="chart-container1">
+               <h2>District Initials</h2>
+               <canvas id="pieChart"></canvas>
+            </div>
+         </div>
+      </div>
+      <div class="table-section">
+   <h4 style="text-align:center;">District Table</h4>
+   <table id="district-table" class="table table-striped table-bordered" style="width:100%">
+      <thead>
+  <tr></tr>
+  </thead>
+  <tbody></tbody>
+   </table>
+</div>
+
+<script>
+let table, map, pieChart, barChart;
+let pieCtx, barCtx;
+let districtMarkers = {};
+let selectedDistrict = null;
+var allMarkers = [];
+const defaultIcon = L.icon({
+    iconUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-icon.png',
+    iconSize: [25, 41],
+    iconAnchor: [12, 41]
+});
+const greenIcon = L.icon({
+    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png',
+    iconSize: [25, 41],
+    iconAnchor: [12, 41]
+
+});
+const redIcon = L.icon({
+    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+    iconSize: [25, 41],
+    iconAnchor: [12, 41]
+});
+
+const vIcon = L.icon({
+    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-violet.png',
+    iconSize: [25, 41],
+    iconAnchor: [12, 41]
+});
+
+
+$(document).ready(function() {
+    debugger;
+    // Setup map
+    map = L.map('map').setView([26.9124, 75.7873], 6);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: 'OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Add markers
+
+    jsonData.forEach(d => {
+        const marker = L.marker([d.lat, d.lng], {
+                icon: defaultIcon
+            })
+            .addTo(map)
+        //.bindPopup(`<strong>${d.district}</strong>`);      
+
+        // Dynamically find the first string key
+        const stringKeys = Object.keys(d).filter(k => typeof d[k] === 'string');
+        const dynamicKey = stringKeys[0]; // e.g., 'district' or any other key
+        const dynamicValue = d[dynamicKey];
+        marker.dynamicKey = dynamicKey; // Store the key name
+        marker.dynamicValue = dynamicValue; // Store the actual value like district name  
+		
+        marker.on('click', () => {
+            debugger;
+            allMarkers.forEach(m => {
+                m.setIcon(defaultIcon);
+            });
+            //Set the clicked marker to greenIcon
+            marker.setIcon(greenIcon);
+            // Move clicked row to top
+            const allRows = table.rows().data().toArray();
+            //Get a dynamic key from the clicked data row
+            const stringKeys = Object.keys(d).filter(k => typeof d[k] === 'string');
+            const dynamicKey = stringKeys[0]; // 0 या कोई भी index आपके डेटा पर depend करता है
+            const dynamicValue = d[dynamicKey];
+
+            // Rearrange rows: bring clicked row on top
+            const clickedRow = allRows.find(r => r[dynamicKey] === dynamicValue);
+            const otherRows = allRows.filter(r => r[dynamicKey] !== dynamicValue);
+            const reorderedData = [clickedRow, ...otherRows];
+
+            // Clear sort, replace data, and redraw
+            table.clear();
+            table.rows.add(reorderedData);
+            table.order([]).draw(); // ← This disables any column sorting   
+            // 🔍 Get the column index in DataTable where dynamicKey appears
+
+            // Get safe column index
+            let columnIndex;
+            table.columns().every(function(i) {
+                const headerText = this.header().textContent.trim().toLowerCase();;
+                if (headerText === dynamicKey.toLowerCase()) {
+                    columnIndex = i;
+                }
+            });
+            if (columnIndex !== undefined) {
+                const index = table.rows().indexes().filter(rowIdx => {
+                    return table.cell(rowIdx, columnIndex).data() === dynamicValue;
+                });
+            }
+            // Highlight selected row based on column index
+            const index = table.rows().eq(0).filter(rowIdx => {
+                return table.cell(rowIdx, columnIndex).data() === dynamicValue;
+            });
+            if (index.length) {
+                $('#district-table tbody tr').removeClass('selected');
+                $(table.row(index[0]).node()).addClass('selected');
+            }
+
+            // Update charts
+            updatePieChart([clickedRow]);
+            updateBarChart([clickedRow]);
+        });
+        allMarkers.push(marker);
+    });
+    // Set up chart contexts
+    pieCtx = document.getElementById('pieChart').getContext('2d');
+    barCtx = document.getElementById('barChart').getContext('2d');
+
+    // Create table
+    const columns = Object.keys(jsonData[0]).map(key => ({
+        title: key.charAt(0).toUpperCase() + key.slice(1),
+        data: key
+    }));
+    const headerRow = $('#district-table thead tr');
+    columns.forEach(col => {
+        headerRow.append(`<th>${col.title}</th>`);
+    });
+    table = $('#district-table').DataTable({
+        data: jsonData,
+        columns: columns
+    });
+    // Initial chart setup
+    updatePieChart(jsonData);
+    updateBarChart(jsonData);
+
+
+
+    // Table row click
+    $('#district-table tbody').on('click', 'tr', function() {
+        debugger;
+        const rowData = table.row(this).data();
+        if (!rowData) return;
+
+        clearSelection();
+        const stringKeys = Object.keys(rowData).filter(k => typeof rowData[k] === 'string');
+        const indexKey = stringKeys[0]; // First string key, assumed to be 'district' or similar
+        const selectedRowData = rowData[indexKey];
+        $(this).addClass('selected');
+        allMarkers.forEach(m => m.setIcon(defaultIcon));
+        const matchingMarker = allMarkers.find(m => m.dynamicValue === selectedRowData);
+        if (matchingMarker) {
+            matchingMarker.setIcon(redIcon);
+            map.setView(matchingMarker.getLatLng(), 6.5);
+        }
+
+        updatePieChart([rowData]);
+        updateBarChart([rowData]);
+    });
+
+    table.on('draw', function() {
+        debugger;
+        const filteredData = table.rows({
+            search: 'applied'
+        }).data().toArray();
+
+        // Safety check: If no data, show nothing
+        if (filteredData.length === 0) {
+            allMarkers.forEach(marker => map.removeLayer(marker));
+            return;
+        }
+
+        // Identify dynamic key (like 'district')
+        const stringKeys = Object.keys(filteredData[0]).filter(k => typeof filteredData[0][k] === 'string');
+        const dynamicKey = stringKeys[0];
+        const searchMatchingValues = filteredData.map(row => row[dynamicKey]);
+
+        // Show/hide markers based on filtered data
+        allMarkers.forEach(marker => {
+            if (searchMatchingValues.includes(marker.dynamicValue)) {
+                map.addLayer(marker); // Show
+            } else {
+                map.removeLayer(marker); // Hide
+            }
+        });
+
+        // Fit map to visible markers
+        const visibleMarkers = allMarkers.filter(marker => map.hasLayer(marker));
+        if (visibleMarkers.length > 0) {
+            const group = new L.featureGroup(visibleMarkers);
+            map.fitBounds(group.getBounds(), {
+                padding: [10, 10]
+            });
+        }
+		//updatePieChart([rowData]);
+        //updateBarChart([rowData]);
+    });
+
+});
+
+function clearSelection() {
+    $('#district-table tbody tr').removeClass('selected');
+    Object.values(allMarkers).forEach(marker => marker.setIcon(defaultIcon));
+}
+
+
+//Pai Chart
+function updatePieChart(data = jsonData) {
+    const initials = {};
+    data.forEach(d => {
+        // Dynamically find the first string property in the object
+        const name = Object.values(d).find(v => typeof v === 'string') || 'Unknown';
+
+        const key = name[0].toUpperCase();
+        initials[key] = (initials[key] || 0) + 1;
+    });
+
+    const labels = Object.keys(initials);
+    const values = Object.values(initials);
+    const colors = labels.map((_, i) => `hsl(${i * 40}, 70%, 60%)`);
+
+    if (pieChart) pieChart.destroy();
+    pieChart = new Chart(pieCtx, {
+        type: 'pie',
+        data: {
+            labels,
+            datasets: [{
+                data: values,
+                backgroundColor: colors,
+                borderColor: '#fff',
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                },
+                tooltip: {
+                    callbacks: {
+                        label: ctx => `${ctx.label}: ${ctx.raw}`
+                    }
+                }
+            }
+        }
+    });
+}
+
+
+
+function updateBarChart(data = jsonData) {
+    if (!data || !data.length) return;
+
+    const labelKey = Object.keys(data[0]).find(k => k.toLowerCase().includes('district')) ||
+        Object.keys(data[0]).find(k => typeof data[0][k] === 'string');
+
+    const valueKey = Object.keys(data[0]).find(k => k.toLowerCase().includes('lat')) ||
+        Object.keys(data[0]).find(k => typeof data[0][k] === 'number');
+
+    if (!labelKey || !valueKey) {
+        console.warn("Could not find proper keys for labels and values.");
+        return;
+    }
+
+    const labels = data.map(d => d[labelKey]);
+    const values = data.map(d => d[valueKey]);
+
+    // Generate random or preset colors for each bar
+    const colors = labels.map((_, i) => {
+        const colorList = ['#4dc9f6', '#f67019', '#f53794', '#537bc4', '#acc236', '#166a8f', '#00a950', '#58595b', '#8549ba'];
+        return colorList[i % colorList.length]; // Cycle through the color list
+    });
+
+    if (!barChart) {
+        barChart = new Chart(barCtx, {
+            type: 'bar',
+            data: {
+                labels,
+                datasets: [{
+                    label: 'Latitude',
+                    data: values,
+                    backgroundColor: colors
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        display: true
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    } else {
+        barChart.data.labels = labels;
+        barChart.data.datasets[0].data = values;
+        barChart.data.datasets[0].backgroundColor = colors;
+        barChart.update();
+    }
+}
+
+</script>
+</body>
+</html>

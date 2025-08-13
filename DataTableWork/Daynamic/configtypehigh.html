@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Highcharts Central Config Example</title>
+  <script src="https://code.highcharts.com/highcharts.js"></script>
+  <style>
+    /* Simple reset for three columns */
+    .chart-container { float: left; width: 33%; height: 400px; }
+  </style>
+</head>
+<body>
+
+  <div id="pieChart" class="chart-container"></div>
+  <div id="barChart" class="chart-container"></div>
+  <div id="lineChart" class="chart-container"></div>
+   <div id="donutChart" class="chart-container"></div>
+     <div id="radialChart" class="chart-container"></div>
+	 <div id="areaChart" class="chart-container"></div>
+  <script>
+    // 1️⃣ Central Base Configuration (modify this to affect ALL charts)
+    const baseConfig = {
+      chart: {
+        backgroundColor: '#f9f9f9'
+      },
+      title: {
+        style: { fontSize: '16px', fontWeight: 'bold' }
+      },
+      tooltip: {
+        headerFormat: '<b>{series.name}</b><br/>',
+        pointFormat: '{point.name}: {point.y:.2f}'
+      },
+      plotOptions: {
+        series: {
+          minPointLength: 5
+        },
+        column: {
+          dataLabels: {
+            enabled: true,
+            useHTML: true,
+            inside: true,
+            align: 'center',
+            verticalAlign: 'middle',
+             rotation: -90,
+            formatter: function () {
+              // white text if the bar is tall enough, black otherwise
+              const color = this.y < 10 ? '#000' : '#fff';
+              return `<div style="text-align:center; line-height:14px; color:${color}">
+                        <div style="font-size:14px;"><b>${this.y.toFixed(2)}</b></div>
+                        <div style="font-size:10px;">${this.point.name}</div>
+                      </div>`;
+            }
+          }
+        },
+        line: {
+          dataLabels: {
+            enabled: true,
+            formatter: function () {
+              return this.y.toFixed(2);
+            }
+          }
+        },
+        pie: {
+          allowPointSelect: true,
+          cursor: 'pointer',
+          dataLabels: {
+            enabled: true,
+            format: '<b>{point.name}</b>: {point.y:.2f}'
+          }
+        },
+		 area: {
+      marker: {
+        enabled: false
+      },
+      dataLabels: {
+        enabled: true,
+        formatter: function () {
+          return this.y.toFixed(2);
+        }
+      }
+    }
+      }
+    };
+
+    // 2️⃣ Sample JSON data
+    const jsonData = [
+      { district: "Ajmer", lat: 26.45 },
+      { district: "Alwar", lat: 27.55 },
+      { district: "Banswara", lat: 23.55 },
+      { district: "Baran", lat: 25.10 },
+      { district: "Tonk", lat: 26.17 },
+      { district: "Udaipur", lat: 24.59 },
+      { district: "Barmer", lat: 25.75 },
+      { district: "Bharatpur", lat: 27.22 }
+    ];
+
+    // 3️⃣ Prepare chart data
+    const categories = jsonData.map(d => d.district);
+    const pieData    = jsonData.map(d => ({ name: d.district, y: d.lat }));
+    const seriesData = jsonData.map(d => ({ name: d.district, y: d.lat }));
+    const areaSeries = [{
+       name: 'Revenue',
+       colorByPoint: true,
+       data: [
+         { y: 29.9, color: '#ff6666' },
+         { y: 71.5, color: '#66cc66' },
+         { y: 106.4, color: '#3399ff' },
+         { y: 129.2, color: '#ffcc00' }
+       ]
+   }];
+
+    // 4️⃣ Reusable render function
+    function renderFromConfig(containerId, chartType, titleText, data, categories = []) {
+      // Merge baseConfig with chart‑specific overrides
+      const config = Highcharts.merge({}, baseConfig, {
+        chart: { type: chartType },
+        title: { text: titleText },
+        series: [{ name: titleText, data: data, colorByPoint: (chartType !== 'line') }]
+      });
+      if (chartType !== 'pie') {
+        config.xAxis = { categories: categories, labels: { style: { fontWeight: 'bold' } } };
+        config.yAxis = { title: { text: 'Value' } };
+      }
+      Highcharts.chart(containerId, config);
+    }
+
+   
+
+	// 5️⃣ Render all three charts
+     renderFromConfig('pieChart',  'pie',    'Pie Chart',  pieData);
+     renderFromConfig('barChart',  'column', 'Bar Chart',  seriesData, categories);
+     renderFromConfig('lineChart', 'line',   'Line Chart', seriesData, categories);
+     renderFromConfig('donutChart', 'pie',    'Donut Chart', pieData);
+	 renderFromConfig('areaChart',  'area',   'Area Chart',  seriesData, categories);
+	 
+     Highcharts.charts
+      .find(c => c.renderTo.id === 'donutChart')
+      .update({
+        plotOptions: {
+          pie: { innerSize: '50%' }
+        }
+      }, true);
+	  
+	  
+  </script>
+
+</body>
+</html>

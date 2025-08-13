@@ -1,0 +1,274 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Leaflet Map Example</title>
+
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+    #map {
+      width: 100%;
+      height: 450px;
+    }
+    .container {
+      max-width: 1000px;
+      margin: 50px auto;
+      padding: 20px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-width: 200px;
+    }
+    .form-group label {
+      margin-bottom: 5px;
+      font-weight: bold;
+    }
+    .form-group input {
+      padding: 8px;
+      font-size: 1em;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+    .button-group {
+      display: flex;
+      align-items: flex-end;
+    }
+    .btn {
+      padding: 10px 20px;
+      background-color: #007bff;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .btn:hover {
+      background-color: #0056b3;
+    }
+  </style>
+
+</head>
+
+<body>
+
+<h3 style="text-align:center;">Leaflet Map Example</h3>
+
+<div class="container">
+  <div class="row">
+    <!-- Latitude -->
+    <div class="form-group">
+      <label for="latitude">Latitude:</label>
+      <input type="number" id="latitude" placeholder="Enter Latitude" required />
+    </div>
+    <!-- Longitude -->
+    <div class="form-group">
+      <label for="longitude">Longitude:</label>
+      <input type="number" id="longitude" placeholder="Enter Longitude" required />
+    </div>
+    <!-- Zoom -->
+    <div class="form-group" style="max-width: 100px;">
+      <label for="txtzoom">Zoom:</label>
+      <input type="number" id="txtzoom" placeholder="Enter Zoom Level" required />
+    </div>
+    <!-- Button -->
+    <div class="button-group">
+      <button type="button" id="btnsubmit" onclick="myOnclic()" class="btn">Zoom To</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div id="map"></div>
+</div>
+
+<script>
+  var jsonData = [
+    { "Id": 1, "Val": 1, "district": "Ajmer", "lat": 26.4499, "lng": 74.6399 },
+	{ "Id": 2, "Val": 2, "district": "Ajmer", "lat": 26.536568641650238, "lng": 75.00366210937501 },
+	{ "Id": 3, "Val": 3, "district": "Ajmer", "lat": 26.66427326603612, "lng": 75.34423828125001 },
+	{ "Id": 4, "Val": 4, "district": "Ajmer", "lat": 26.811447312769598, "lng": 75.54199218750001 },
+	{ "Id": 5, "Val": 5, "district": "Ajmer", "lat": 26.86189137946005, "lng": 75.67438602447511},
+	{ "Id": 6, "Val": 6, "district": "Ajmer", "lat": 26.888217184478332, "lng": 75.7371711730957},	
+    { "Id": 5, "Val": 7, "district": "Alwar", "lat": 27.5529, "lng": 76.6346 },
+    { "Id": 6, "Val": 8, "district": "Baran", "lat": 25.1011, "lng": 76.5132 },
+    { "Id": 7, "Val": 4, "district": "Banswara", "lat": 23.5461, "lng": 74.4349 },
+    { "Id": 8, "Val": 3, "district": "Udaipur", "lat": 24.5854, "lng": 73.7125 }
+  ];
+  const map = L.map('map', {
+    center: [26.9124, 75.7873],
+    zoom: 7
+  });
+
+  var geojsonLayer = null;
+  var marker_layer = null;
+  var colorMap = {};
+
+  var baseLayer = L.tileLayer('http://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png');
+  baseLayer.addTo(map);
+
+  function createPointMarker(feature, latlng, color) {
+    return L.marker(latlng).bindPopup("District: " + feature.properties.district + "<br>Val: " + feature.properties.Val);
+  }
+
+
+
+  function createMarker(feature, latlng, color) {
+    var pillar = L.divIcon({
+      className: 'pillar', // Use the pillar class
+      html: `<div style="background-color: ${color}; width: 10px; height: 30px; border-radius: 5px;"></div>`, // Pillar shape
+      iconSize: [10, 0], // Size of the pillar (10px width, 30px height)
+      iconAnchor: [5, 0] // Anchor the pillar to the bottom of the marker (positive value makes it go downward)
+    });
+    return L.marker(latlng, { icon: pillar }).bindPopup("District: " + feature.properties.district + "<br>Val: " + feature.properties.Val);
+  }
+
+  var geojsondata = {
+    type: "FeatureCollection",
+    features: jsonData.map(item => ({
+      type: "Feature",
+      properties: { ...item },
+      geometry: {
+        type: "Point",
+        coordinates: [item.lng, item.lat]
+      }
+    }))
+  };
+
+  function getColorByVal(val) {
+    if (!colorMap[val]) {
+      colorMap[val] = getRandomColor();
+    }
+    return colorMap[val];
+  }
+
+  function getRandomColor() {
+    return '#' + Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0').toUpperCase();
+  }
+
+  function style1(feature) {
+    let color;
+    if (map.getZoom() <= 6) {
+      color = "#008080";
+    } else {
+      color = getColorByVal(feature.properties.Val);
+    }
+    return {
+      color: color,
+      weight: 10,
+      fillOpacity: 6
+    };
+  }
+
+  function renderGeoJsonLayer() {
+    if (geojsonLayer) {
+      map.removeLayer(geojsonLayer);
+    }
+    geojsonLayer = L.geoJSON(geojsondata, {
+      style: style1,
+      pointToLayer: function (feature, latlng) {
+        let color = getColorByVal(feature.properties.Val);
+        if (map.getZoom() > 6) {
+          return createMarker(feature, latlng, color);
+        } else {
+          return createPointMarker(feature, latlng, color);
+        }
+      }
+    });
+    geojsonLayer.addTo(map);
+  }
+
+  function drawColoredLines(data) {
+    const getColorByVal = (val) => {
+      if (val === 1) return 'red';
+      if (val === 2) return 'blue';
+      if (val === 3) return 'green';
+      if (val === 4) return 'orange';
+      return 'black';
+    };
+
+    for (let i = 0; i < data.length - 1; i++) {
+      const pointA = [data[i].lat, data[i].lng];
+      const pointB = [data[i + 1].lat, data[i + 1].lng];
+      const val = data[i].Val;
+
+      L.polyline([pointA, pointB], {
+        color: getColorByVal(val),
+        weight: 4
+      }).addTo(map);
+    }
+  }
+
+  async function myOnclic() {
+    var lat = parseFloat($('#latitude').val());
+    var lng = parseFloat($('#longitude').val());
+    var zoomLevel = parseInt($('#txtzoom').val(), 10);
+
+    map.flyTo([lat, lng], zoomLevel, { animate: true, duration: 1.5 });  // Smooth zoom animation
+
+    if (marker_layer) {
+      map.removeLayer(marker_layer);
+    }
+
+    try {
+      var response = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`);
+      var result = await response.json();
+      var address = result.display_name || "Address not found";
+
+      console.log("Address:", address);
+
+      marker_layer = L.marker([lat, lng]).addTo(map).bindPopup(address).openPopup();
+    } catch (error) {
+      console.error('Error fetching address:', error);
+    }
+  }
+
+  map.whenReady(() => {
+    renderGeoJsonLayer();
+    map.fitBounds(geojsonLayer.getBounds());
+    drawColoredLines(jsonData);
+  });
+
+  map.on('zoomend', function () {
+    colorMap = {};
+    renderGeoJsonLayer();
+  });
+
+  map.on('baselayerchange', function () {
+    colorMap = {};
+    renderGeoJsonLayer();
+  });
+
+  map.on('click', function (event) {
+    if (marker_layer) {
+      map.removeLayer(marker_layer);
+    }
+    marker_layer = L.marker([event.latlng.lat, event.latlng.lng]).addTo(map);
+
+    $('#latitude').val(event.latlng.lat);
+    $('#longitude').val(event.latlng.lng);
+  });
+
+  map.on('moveend', function () {
+    $('#txtzoom').val(map.getZoom());
+  });
+
+</script>
+
+</body>
+</html>

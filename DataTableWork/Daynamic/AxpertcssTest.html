@@ -1,0 +1,128 @@
+<div class="toolbar m-0 ms-5--- p-0 py-1 flex-shrink-0--- sticky-top bg-light border border-gray-300 rounded-top">
+       <div class="container-fluid p-0 d-flex flex-stack flex-wrap flex-sm-nowrap ps-5 p-0" style=" height: 54px; border-radius: 11px;  border-color: red;">
+                <div class="d-flex flex-column align-items-start justify-content-center flex-wrap me-2" id="breadcrumb-panel">
+                    <h1 class="text-dark fw-boldest my-1 fs-2">Employee Child Declaration Form<small class="text-muted fs-6 fw-normal ms-1"></small></h1>
+                </div>
+                <div class="d-flex align-items-center flex-nowrap text-nowrap">
+                    
+                    <div class="toolbarRightMenu">
+
+                        <a id="btnClearCacheReloadForm" onclick="javascript:clearCacheReloadForm('emdfr');" title="Clear Cache and Reload Form" href="javascript:void(0)" class="btn btn-icon btn-white btn-color-gray-600 btn-active-primary shadow-sm me-2 btn-sm" style="pointer-events: auto;"><span class="material-icons material-icons-style material-icons-2">refresh</span></a><a id="btn8" onclick="javascript:DeleteTstruct();" title="Delete" href="javascript:void(0)" class="btn btn-icon btn-white btn-color-gray-600 btn-active-primary shadow-sm me-2 btn-sm" style="pointer-events: auto;"><span class="material-icons material-icons-style material-icons-2">remove</span></a><a id="btn9" onclick="javascript:OpenPrint('emdfr');" title="Print" href="javascript:void(0)" class="btn btn-icon btn-white btn-color-gray-600 btn-active-primary shadow-sm me-2 btn-sm" style="pointer-events: auto;"><span class="material-icons material-icons-style material-icons-2">print</span></a><a id="btn13" onclick="javascript:CallEntityList('emdfr');" title="List View" href="javascript:void(0)" class="btn btn-icon btn-white btn-color-gray-600 btn-active-primary shadow-sm me-2 btn-sm" style="pointer-events: auto;"><span class="material-icons material-icons-style material-icons-2">format_list_bulleted</span></a>
+
+                        <span class="align-items-center">
+                            <button id="btnAppsHeader" type="button" class="btn btn-icon btn-white btn-color-gray-600 btn-active-primary shadow-sm menu-dropdown btn-sm" data-kt-menu-trigger="click" data-kt-menu-placement="bottom-end" data-kt-menu-flip="top-end" style="pointer-events: auto;">
+                                <span class="material-icons material-icons-style material-icons-2" title="Options">apps</span>
+                            </button>
+                            
+                            <div class="menu menu-sub menu-sub-dropdown menu-column menu-rounded menu-gray-800 menu-state-bg-light-primary fw-bold w-200px py-3 initialized" data-kt-menu="true" style="z-index: 106; position: fixed; inset: 0px auto auto 0px; margin: 0px; transform: translate(131px, 52px);" data-popper-placement="bottom-end"><div class="menu-item px-3"><a href="javascript:void(0)" id="btn10" onclick="javascript:OpenPrint('emdfr')" alt="Preview" title="Preview" class="menu-link px-3 btn-sm"><div class="symbol symbol-25px symbol-circle me-5 dropdownIconUI"><span class="symbol-label bg-primary text-white fw-normal fs-3 iconUITitle material-icons-2">P</span></div><span class="dropdownIconName material-icons-2">Preview</span></a></div><div class="menu-item px-3"><a href="javascript:void(0);" id="btn12" onclick="javascript:OpenPdfDocList();" alt="PDF" title="PDF" class="menu-link px-3 btn-sm"><div class="symbol symbol-25px symbol-circle me-5 dropdownIconUI"><span class="symbol-label bg-primary text-white fw-normal fs-3 iconUITitle material-icons-2">P</span></div><span class="dropdownIconName material-icons-2">PDF</span></a></div><div class="menu-item px-3"><a href="javascript:void(0)" id="design" title="Design Mode" onclick="goToDesignMode();" class="menu-link px-3 btn-sm"><div class="symbol symbol-25px symbol-circle me-5 dropdownIconUI"><span class="symbol-label bg-primary text-white fw-normal fs-3 iconUITitle material-icons-2">D</span></div><span class="dropdownIconName material-icons-2">Design Mode</span></a></div><div class="menu-item px-3" id="dvRefreshFromLoadModern"><a href="javascript:void(0)" id="RefreshFormLoad" title="Refresh FormLoad" onclick="ResetFormLoadCache();" class="menu-link px-3 btn-sm"><div class="symbol symbol-25px symbol-circle me-5 dropdownIconUI"><span class="symbol-label bg-primary text-white fw-normal fs-3 iconUITitle material-icons-2">R</span></div><span class="dropdownIconName material-icons-2">Refresh FormLoad</span></a></div></div>
+                            
+                        </span>
+                    </div>
+                    
+                </div>
+
+                <div id="designModeToolbar" class="d-none">
+                    <div id="dvToolbar" class="d-flex align-items-center flex-nowrap text-nowrap mb-1">
+                        <a title="TStruct Design Properties" class="btn btn-sm btn-icon btn-white btn-color-gray-600 btn-active-primary me-2 shadow-sm toolbarIcons" id="tstDsignProp" onclick="openProprtySht('tstructPS')"><span class="material-icons material-icons-style material-icons-3">settings</span></a>
+                        <a id="tstDesigDcLayouts" title="DC Layouts" class="btn btn-sm btn-icon btn-white btn-color-gray-600 btn-active-primary me-2 shadow-sm toolbarIcons" onclick="javascript:DesignFormDcLayouts();"><span class="material-icons material-icons-style material-icons-3">view_quilt</span></a>
+                        <a title="Reset Design" class="btn btn-sm btn-icon btn-white btn-color-gray-600 btn-active-primary me-2 shadow-sm toolbarIcons" id="A7" onclick="javascript:ResetButtonClickedWeb();"><span class="material-icons material-icons-style material-icons-3">restart_alt</span></a>
+                        <a id="saveDesign" title="Save" class="btn btn-sm btn-icon btn-white btn-color-gray-600 btn-active-primary me-2 shadow-sm toolbarIcons" onclick="javascript:SaveDesignerJSONWeb();"><span class="material-icons material-icons-style material-icons-3">save</span></a>
+                        <a id="PublishDesign" title="Publish" class="btn btn-sm btn-icon btn-white btn-color-gray-600 btn-active-primary me-2 shadow-sm toolbarIcons" onclick="javascript:PublishDesignerJSONWeb();" style="opacity: 1;"><span class="material-icons material-icons-style material-icons-3">publish</span></a>
+                        
+                        <a id="RunMode" title="Run" class="btn btn-sm btn-icon btn-white btn-color-gray-600 btn-active-primary me-2 shadow-sm toolbarIcons" onclick="javascript:goToRenderMode();"><span class="material-icons material-icons-style material-icons-3">play_circle</span></a>
+                        <a id="tstructHtml" title="HTML" class="btn btn-sm btn-icon btn-white btn-color-gray-600 btn-active-primary me-2 shadow-sm toolbarIcons" onclick="javascript:customTstHtml();"><span class="material-icons material-icons-style material-icons-3">code</span></a>
+                    </div>
+                </div>
+            </div>
+</div>
+<style>
+.custom-toolbar {
+  height: 60px;
+  padding: 10px 20px;
+  background-color: #f9f9f9;
+  border-bottom: 2px solid #dee2e6;
+  border-radius: 12px 12px 0 0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.custom-toolbar h1 {
+  font-size: 20px;
+  font-weight: bold;
+  margin: 0;
+}
+
+.custom-toolbar .toolbarRightMenu .btn {
+  margin-left: 6px;
+}
+</style>
+
+
+
+/* Card */
+.styled-widget {
+  background: white;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* Hover effect */
+.styled-widget:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+/* Top area: value + title + icon */
+.widget-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* Number value */
+.widget-value {
+  font-size: 24px;
+  font-weight: bold;
+  color: #333;
+}
+
+/* Title */
+.widget-title {
+  color: #666;
+  margin-top: 4px;
+}
+
+/* Circle icon */
+.widget-icon {
+  border-radius: 50%;
+  padding: 10px;
+  font-size: 18px;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Bottom gradient bar */
+.widget-footer {
+  margin-top: 16px;
+  text-align: center;
+  padding: 6px 0;
+  border-radius: 0 0 10px 10px;
+  font-weight: 600;
+  font-size: 13px;
+  color: white;
+}
+
+
+

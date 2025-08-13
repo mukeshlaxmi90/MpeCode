@@ -1,0 +1,300 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<base target="_top">
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">	
+	<title>Leaflet Map</title>	 
+	<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" /> 
+   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+     
+	<style>
+		#map {
+			width: 100%;
+			height: 450px; /* or whatever height you need */
+		}
+	
+    #body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 50px auto;
+      padding: 20px;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .form-group label {
+      margin-bottom: 5px;
+      font-weight: bold;
+    }
+
+    .form-group input {
+      padding: 8px;
+      font-size: 1em;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+
+    .button-group {
+      display: flex;
+      align-items: flex-end;
+    }
+
+    .btn {
+      padding: 10px 20px;
+      background-color: #007bff;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background-color: #0056b3;
+    }
+
+  </style>
+	
+</head>
+<body>
+<h3 style="text-align:center;">Leaflet Map Example</h3>
+
+<div class="container">
+    <div class="row">
+      <!-- Latitude -->
+      <div class="form-group">
+        <label for="latitude">Latitude:</label>
+        <input type="number" id="latitude" placeholder="Enter Latitude" required />
+      </div>
+      <!-- Longitude -->
+      <div class="form-group">
+        <label for="longitude">Longitude:</label>
+        <input type="number" id="longitude" placeholder="Enter Longitude" required />
+      </div>
+      <!-- Zoom -->
+      <div class="form-group" style="max-width: 100px;">
+        <label for="txtzoom">Zoom:</label>
+        <input type="number" id="txtzoom" placeholder="Enter Zoom Level" required />
+      </div>
+      <!-- Button -->
+      <div class="button-group">
+        <button type="button" id="btnsubmit" onclick="myOnclic()" class="btn">Zoom To</button>
+      </div>
+    </div>
+  </div>
+
+
+<div class="wrap">
+	<div id="map"></div>
+</div>
+<script type="text/javascript">
+   
+var jsonData = [
+  { "Id": 1, "Val": 1, "district": "Ajmer", "lat": 26.4499, "lng": 74.6399 },
+  { "Id": 1, "Val": 2, "district": "Alwar", "lat": 27.5529, "lng": 76.6346 },
+  { "Id": 3, "Val": 3, "district": "Banswara", "lat": 23.5461, "lng": 74.4349 },
+  { "Id": 4, "Val": 4, "district": "Baran", "lat": 25.1011, "lng": 76.5132 },
+  { "Id": 5, "Val": 5, "district": "Barmer", "lat": 25.7457, "lng": 71.3921 },
+  { "Id": 6, "Val": 6, "district": "Bharatpur", "lat": 27.2152, "lng": 77.4922 },
+  { "Id": 7, "Val": 7, "district": "Bhilwara", "lat": 25.3478, "lng": 74.6408 },
+  { "Id": 8, "Val": 8, "district": "Bikaner", "lat": 28.0229, "lng": 73.3119 },
+  { "Id": 9, "Val": 9, "district": "Bundi", "lat": 25.4381, "lng": 75.6377 },
+  { "Id": 9, "Val": 10, "district": "Chittorgarh", "lat": 24.8887, "lng": 74.6269 },
+  { "Id": 11, "Val": 1, "district": "Churu", "lat": 28.2920, "lng": 74.9672 },
+  { "Id": 12, "Val": 2, "district": "Dausa", "lat": 26.8932, "lng": 76.3375 },
+  { "Id": 13, "Val": 3, "district": "Dholpur", "lat": 26.7025, "lng": 77.8938 },
+  { "Id": 14, "Val": 4, "district": "Dungarpur", "lat": 23.8431, "lng": 73.7147 },
+  { "Id": 15, "Val": 5, "district": "Hanumangarh", "lat": 29.5815, "lng": 74.3294 },
+  { "Id": 16, "Val": 1, "district": "Jaipur", "lat": 26.9124, "lng": 75.7873 },
+  { "Id": 17, "Val": 2, "district": "Jaisalmer", "lat": 26.9157, "lng": 70.9083 },
+  { "Id": 18, "Val": 3, "district": "Jalore", "lat": 25.3450, "lng": 72.6151 },
+  { "Id": 19, "Val": 4, "district": "Jhalawar", "lat": 24.5967, "lng": 76.1650 },
+  { "Id": 20, "Val": 5, "district": "Jhunjhunu", "lat": 28.1289, "lng": 75.3990 },
+  { "Id": 21, "Val": 1, "district": "Jodhpur", "lat": 26.2389, "lng": 73.0243 },
+  { "Id": 22, "Val": 2, "district": "Karauli", "lat": 26.4980, "lng": 77.0270 },
+  { "Id": 23, "Val": 3, "district": "Kota", "lat": 25.2138, "lng": 75.8648 },
+  { "Id": 24, "Val": 4, "district": "Nagaur", "lat": 27.2020, "lng": 73.7333 },
+  { "Id": 25, "Val": 5, "district": "Pali", "lat": 25.7711, "lng": 73.3234 },
+  { "Id": 26, "Val": 1, "district": "Pratapgarh", "lat": 24.0328, "lng": 74.7810 },
+  { "Id": 27, "Val": 2, "district": "Rajsamand", "lat": 25.0670, "lng": 73.8831 },
+  { "Id": 28, "Val": 3, "district": "Sawai Madhopur", "lat": 25.9932, "lng": 76.3667 },
+  { "Id": 29, "Val": 4, "district": "Sikar", "lat": 27.6094, "lng": 75.1399 },
+  { "Id": 50, "Val": 5, "district": "Sirohi", "lat": 24.8851, "lng": 72.8573 },
+  { "Id": 51, "Val": 1, "district": "Sri Ganganagar", "lat": 29.9038, "lng": 73.8772 },
+  { "Id": 52, "Val": 2, "district": "Tonk", "lat": 26.1664, "lng": 75.7885 },
+  { "Id": 59, "Val": 3, "district": "Udaipur", "lat": 24.5854, "lng": 73.7125 }
+];
+
+
+	const map = L.map('map', {
+			center: [26.9124, 75.7873],
+			zoom: 10
+		});
+		
+		var geojsonLayer = null;       // Store current geoJSON layer
+		var marker_layer = null;
+		var colorMap = {};             // Map to store color per ID
+		//var initialColor = "#008080";  // Blue on first load
+		
+		// Add Base Layer
+       var baseLayer = L.tileLayer('http://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png');
+         baseLayer.addTo(map);
+		
+		function createPointMarker(feature, latlng, color) {
+		   return L.marker(latlng).bindPopup("District: " + feature.properties.district + "<br>Val: " + feature.properties.Val);
+        }
+
+	   function createMarker(feature, latlng, color) {	   
+		return L.circleMarker(latlng, {
+		radius: 5,
+		fillColor: color,
+		color: '#000',
+		weight: 1,
+		opacity: 1,
+		fillOpacity: 0.8
+	   }).bindPopup("District: " + feature.properties.district +"<br>Val: " + feature.properties.Val);
+	}
+		// Convert json to GeoJSON
+	var geojsondata = {
+		type: "FeatureCollection",
+		features: jsonData.map(item => {
+			let properties = {};
+			for (let key in item) {
+				if (key !== 'lat' && key !== 'lng') {
+					properties[key] = item[key];
+				}
+			}
+			return {
+				type: "Feature",
+				properties: properties,
+				geometry: {
+					type: "Point",
+					coordinates: [item.lng, item.lat]
+				}
+			};
+		})
+	};
+   
+	function getColorByVal(Val) {
+		if (!colorMap[Val]) {
+			colorMap[Val] = getRandomColor();  // Assign new color if not assigned yet
+		}
+		return colorMap[Val];
+	}
+	function getRandomColor() {	
+		return '#' + Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0').toUpperCase();
+	}
+	function style1(feature) {	
+		let color;
+		if (map.getZoom() <= 6) {
+			color = "#008080"; // Uniform color
+		} else {
+			color = getColorByVal(feature.properties.Val); // Custom color			
+		}
+
+		return {
+			color: color,
+			weight: 10,				
+			fillOpacity: 6
+		};
+	}
+	
+	// Add GeoJSON Layer Function
+	    function renderGeoJsonLayer() {
+	    	if (geojsonLayer) {
+	    		map.removeLayer(geojsonLayer);
+	    	}	    
+	    	geojsonLayer = L.geoJSON(geojsondata, {
+	    		style: function (feature) {
+	    			return style1(feature); // Used for Polygon/LineString
+	    		},
+	    		pointToLayer: function (feature, latlng) {	    			
+	    			let color = getColorByVal(feature.properties.id); // You must define color before using	    
+	    			if (map.getZoom() > 6) {
+	    				return createMarker(feature, latlng, color);
+	    			} else {
+	    				return createPointMarker(feature, latlng, color);
+	    			}
+	    		}
+	    	});
+	    	geojsonLayer.addTo(map);
+	    }
+	        renderGeoJsonLayer();
+			
+            map.whenReady(() => {
+            	map.fitBounds(geojsonLayer.getBounds());
+            	 // Disable same-color logic for future renders
+            });
+            
+            // Refresh points on zoom
+            map.on('zoomend', function () {
+            	colorMap = {}; // Reset colors for fresh assignment
+            	renderGeoJsonLayer();
+            });
+            
+            // Optional: If you have multiple tile layers, trigger on change
+            map.on('baselayerchange', function () {
+            	colorMap = {}; // Reset colors
+            	renderGeoJsonLayer();
+            });
+            
+            // On map click, place marker
+            map.on('click', function (event) {
+            	if (marker_layer) map.removeLayer(marker_layer);
+            
+            	marker_layer = L.marker([event.latlng.lat, event.latlng.lng]).addTo(map);
+            
+            	$('#latitude').val(event.latlng.lat);
+            	$('#longitude').val(event.latlng.lng);
+            });
+            // Zoom to point + show address
+            async function myOnclic() {
+            	var lat = parseFloat($('#latitude').val());
+            	var lng = parseFloat($('#longitude').val());
+            	var zoomLevel = parseInt($('#txtzoom').val(), 10);
+            
+            	map.setView([lat, lng], zoomLevel);
+            
+            	try {
+            		var response = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`);
+            		var result = await response.json();
+            		var address = result.display_name || "Address not found";
+            
+            		console.log("Address:", address);
+            
+            		L.marker([lat, lng]).addTo(map).bindPopup(address).openPopup();
+            	} catch (error) {
+            		console.error('Error fetching address:', error);
+            	}
+            }
+            
+          // Update zoom input when map moves
+          map.on('moveend', function () {
+          	$('#txtzoom').val(map.getZoom());
+            });
+		  
+		  
+</script>
+
+
+
+</body>
+</html>
